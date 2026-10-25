@@ -61,7 +61,7 @@ func TestRefreshVariantRetriesNginxPurgeForNewerObject(t *testing.T) {
 	var method, path string
 	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		method, path = r.Method, r.URL.Path
-		return response(http.StatusNoContent, ""), nil
+		return response(http.StatusNotFound, ""), nil
 	})}
 
 	h := &Handler{Cache: store, NginxPurge: "http://nginx.test", HTTPClient: client}
