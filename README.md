@@ -36,7 +36,7 @@ INAZUMA_MAX_CONCURRENT_RENDERS=2 \
 - Only `GET` requests are cacheable.
 - `/wiki/Title` uses `Accept-Language` to select variant.
 - `/zh/Title`, `/zh-hans/Title`, `/zh-hant/Title` force variants.
-- `/index.php?title=Title` is cacheable; any extra query params (besides `utm_*`) are not cacheable.
+- `/index.php?title=Title` is cacheable. `variant=zh|zh-hans|zh-hant` selects the cached variant and `action=view` is the same as no action. Tracking params (`utm_*`, `wprov`) and the Special-page pagination and filter params (`limit`, `dir`, `offset`, `days`, `target`, `fromFormatted`, `hidebots`, `hideminor`, `hidemyself`, `userExpLevel`, `peek`, `enhanced`, `urlversion`) are ignored, since they cannot change an article view. Any other query param (`uselang`, `mobileaction`, `oldid`, `diff`, ...) makes the request uncacheable.
 - `Special:` pages are not cacheable.
 - Non-200 responses are not cached.
 - Expired cache entries are served immediately and revalidated in the background using one origin-render capacity slot; if none is available, a later request retries the refresh.

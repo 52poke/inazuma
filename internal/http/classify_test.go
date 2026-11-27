@@ -80,6 +80,58 @@ func TestNormalizeTitlePreservesPathSyntax(t *testing.T) {
 	}
 }
 
+func TestClassifyRequestIndexPHPCanonicalQuery(t *testing.T) {
+	tests := []struct {
+		name      string
+		target    string
+		cacheable bool
+		reason    string
+		title     string
+		variant   string
+	}{
+		{name: "title only", target: "/index.php?title=Page", cacheable: true, title: "Page", variant: "zh"},
+		{name: "explicit view", target: "/index.php?action=view&title=Page", cacheable: true, title: "Page", variant: "zh"},
+		{
+			name:      "scraper pagination on article",
+			target:    "/index.php?limit=500&dir=next&offset=0%7C123&title=%E5%B0%8F%E5%85%89&variant=zh-hant",
+			cacheable: true,
+			title:     "小光",
+			variant:   "zh-hant",
+		},
+		{
+			name:      "linked changes filters on article",
+			target:    "/index.php?days=30&hidebots=0&hidemyself=1&target=Foo&title=Foo&variant=zh-hans",
+			cacheable: true,
+			title:     "Foo",
+			variant:   "zh-hans",
+		},
+		{
+			name:      "recent changes filters on article",
+			target:    "/index.php?fromFormatted=2026&userExpLevel=registered&peek=1&enhanced=1&urlversion=2&title=Foo",
+			cacheable: true,
+			title:     "Foo",
+			variant:   "zh",
+		},
+		{name: "tracking parameters", target: "/index.php?title=Foo&wprov=acrw1_0&utm_source=test", cacheable: true, title: "Foo", variant: "zh"},
+		{name: "history action", target: "/index.php?action=history&title=Foo", reason: "extra-query"},
+		{name: "interface language", target: "/index.php?title=Foo&uselang=en", reason: "extra-query"},
+		{name: "mobile toggle", target: "/index.php?title=Foo&mobileaction=toggle_view_mobile", reason: "extra-query"},
+		{name: "old revision", target: "/index.php?title=Foo&oldid=1", reason: "extra-query"},
+		{name: "unknown variant", target: "/index.php?title=Foo&variant=zh-classical", reason: "extra-query"},
+		{name: "duplicate title", target: "/index.php?title=Foo&title=Bar", reason: "extra-query"},
+		{name: "missing title", target: "/index.php?days=1", reason: "missing-title"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			info := ClassifyRequest(httptest.NewRequest(http.MethodGet, tt.target, nil))
+			if info.Cacheable != tt.cacheable || info.Reason != tt.reason || info.Title != tt.title || info.Variant != tt.variant {
+				t.Fatalf("classification = %#v, want cacheable=%v reason=%q title=%q variant=%q", info, tt.cacheable, tt.reason, tt.title, tt.variant)
+			}
+		})
+	}
+}
+
 func TestClassifyRequestRejectsAmbiguousTitleParameters(t *testing.T) {
 	tests := []string{
 		"/index.php?title=First&title=Second",
